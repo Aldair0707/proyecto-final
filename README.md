@@ -112,7 +112,6 @@ Después de cargar `script/llenado.sql`, el acceso de administrador de la aplica
 
 Estas son credenciales de la aplicación web, distintas del usuario y la contraseña de PostgreSQL.
 
-El script también intenta crear un cliente, pero actualmente las claves no coinciden: inserta `opp026` en `usuario` y `opp` en `cliente`. Por la clave foránea y la consulta de autenticación, ese cliente no queda disponible para iniciar sesión. Corrige ambas claves para probar el rol cliente.
 
 ## Estructura del repositorio
 
