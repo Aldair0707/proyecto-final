@@ -1,6 +1,10 @@
 package modelo;
 
-public class Direccion {
+import java.io.Serializable;
+
+public class Direccion implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private String calle;
     private String numExt;
     private String numInt;

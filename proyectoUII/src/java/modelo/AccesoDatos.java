@@ -15,7 +15,7 @@ import java.util.Vector;
  * Autor: Beatriz A. Olivares Zepahua
  * Fecha: Enero 2004
  */
-public final class AccesoDatos {
+public final class AccesoDatos implements AutoCloseable {
 
     private static String sUrl = null;  // sUrl de conexión
     private static String sUsr = null; // Usuario
@@ -46,17 +46,22 @@ public final class AccesoDatos {
      * Realiza la desconexión a la base de datos.
      */
     public void desconectar() throws Exception {
-		
-        oConexion.close();
+        close();
     }
 
     /**
-     * Código que se ejecuta cuando este objeto es colectado.
+     * Cierra explícitamente la conexión, si existe.
      */
     @Override
-    public void finalize() throws Exception{
-        oConexion.close();
-        oConexion = null;
+    public void close() throws SQLException {
+        java.sql.Connection conexion = oConexion;
+        if (conexion != null) {
+            try {
+                conexion.close();
+            } finally {
+                oConexion = null;
+            }
+        }
     }
         
     /**
