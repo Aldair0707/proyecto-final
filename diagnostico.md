@@ -1,0 +1,10 @@
+La compilación actual no está configurada para Java 17 ni para GlassFish:
+- [build.xml] delega la compilación al script generado de NetBeans, nbproject/build-impl.xml. [project.xml] identifica un proyecto web de NetBeans y declara Ant 1.6.5 como mínimo; depende de bibliotecas registradas en el entorno de NetBeans, no de dependencias versionadas en el repositorio.
+- [project.properties (line 34)] declara j2ee.platform=1.6-web, j2ee.server.type=Tomcat y un classpath de Tomcat (catalina, servlet-api.jar, JSP y EL). Es una configuración Java EE/Tomcat antigua, no sirve como classpath objetivo de GlassFish Jakarta EE.
+- La misma configuración apunta a platform.active=JDK_1.6 y fija javac.source=1.6 / javac.target=1.6. JDK 17 ya no acepta source/target 6. Para el objetivo indicado habrá que compilar con --release 17 —la opción recomendada por javac para fijar lenguaje, bytecode y APIs de Java— y actualizar el harness de Ant/NetBeans para que realmente pase esa opción. Documentación de javac 17
+- endorsed.classpath apunta a javaee-endorsed-api-6.0 /nbproject/project.properties. Es una configuración obsoleta: el mecanismo de endorsed standards se eliminó en JDK 9. Referencia de OpenJDK
+- Las referencias libs.jsf20.classpath y libs.jstl11.classpath no fijan versiones en el repositorio. Además, los JAR encontrados en build/web/WEB-INF/lib revelan JSF 2.1, JSTL 1.1.2 y PostgreSQL JDBC 9.1. Esas bibliotecas son de la era javax y deben sustituirse por versiones Jakarta compatibles o, para APIs que GlassFish ya provee, dejar que las suministre el servidor. Evitar empaquetar una implementación JSF antigua junto con la implementación del servidor.
+- El driver PostgreSQL 9.1 es muy antiguo; hay que reemplazarlo por un driver JDBC actual compatible con Java 17. No es una migración de javax a jakarta.
+- Para el servidor descrito, GlassFish 7.1.1 es una referencia compatible: se indica Java 17 como mínimo y Jakarta EE 10. Jakarta Faces 4 forma parte de esa generación; por eso satisface el requisito de Faces 3 o superior.
+
+
