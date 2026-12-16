@@ -42,7 +42,7 @@ La aplicación usa actualmente esta conexión, definida en `proyectoUII/src/java
 | Usuario de base de datos | `usrtiendasw` |
 | Contraseña de base de datos | `usrtiendasw` |
 
-Si cambias el host, puerto, base o credenciales, actualiza esa configuración antes de ejecutar la aplicación. Las credenciales incluidas son valores de desarrollo; cámbialas antes de usar el sistema en un entorno compartido o de producción.
+Si cambias el host, puerto, base o credenciales, actualiza esa configuración antes de ejecutar la aplicación.
 
 ## Configurar Java y GlassFish
 
