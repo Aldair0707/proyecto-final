@@ -14,6 +14,15 @@
                 <p><br/><br/></p>
                 <div style="height:8px"></div>
                 <h:form id="articulos">
+                    <h:panelGroup layout="block" style="width:650px; margin:8px 0;">
+                        <h:outputLabel for="filtro" value="Buscar por clave, nombre, marca o tipo: "/>
+                        <h:inputText id="filtro" value="#{oConsArticulos.filtro}" class="fondo2"/>
+                        <h:commandButton class="submit2" value="Buscar" action="#{oConsArticulos.buscar}"/>
+                        <h:commandButton class="submit2" value="Limpiar" action="#{oConsArticulos.limpiarFiltro}"/>
+                        <br/>
+                        <h:outputText value="#{oConsArticulos.totalResultados} producto(s) encontrado(s)."/>
+                    </h:panelGroup>
+                    <h:outputText value="No se encontraron productos." rendered="#{oConsArticulos.totalResultados eq 0}"/>
                     <h:dataTable value="#{oConsArticulos.lista}" var="oArt" border="1" width="650px" styleClass="tablaCreada">
                         <h:column>
                             <h:panelGrid columns="1" width="650px" columnClasses="articulo">
@@ -80,6 +89,14 @@
                             <h:outputText class="txtDescripcion" value="#{oArt.descripcion}"/>
                         </h:column>
                     </h:dataTable>
+                    <h:panelGroup layout="block" style="width:650px; text-align:center; margin:8px 0;"
+                                  rendered="#{oConsArticulos.totalResultados gt 0}">
+                        <h:commandButton class="submit2" value="Anterior" action="#{oConsArticulos.anterior}"
+                                         disabled="#{!oConsArticulos.hayPaginaAnterior}"/>
+                        <h:outputText value=" Página #{oConsArticulos.paginaActual} de #{oConsArticulos.totalPaginas} "/>
+                        <h:commandButton class="submit2" value="Siguiente" action="#{oConsArticulos.siguiente}"
+                                         disabled="#{!oConsArticulos.hayPaginaSiguiente}"/>
+                    </h:panelGroup>
                     <tr>
                         <td id="boton" colspan="6" align="right">
                             <h:commandButton class="submit2" value="Enviar" rendered="#{oIdentificado.cliente}"/>
