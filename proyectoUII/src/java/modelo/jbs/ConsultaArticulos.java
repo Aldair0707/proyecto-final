@@ -13,7 +13,7 @@ import modelo.servicios.CatalogoArticulos;
 @ViewScoped
 public class ConsultaArticulos implements Serializable {
     private static final long serialVersionUID = 1L;
-    private static final int TAMANO_PAGINA = 5;
+    private static final int TAMANO_PAGINA = 3;
 
     @Inject
     private CatalogoArticulos catalogoArticulos;

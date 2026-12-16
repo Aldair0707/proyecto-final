@@ -79,11 +79,11 @@ public final class PruebasUnitariasMigracion {
         serviceField.set(catalog, new CatalogoArticulos());
 
         afirmarIgual(12, catalog.getTotalResultados(), "bean debe mostrar el total del catálogo");
-        afirmarIgual(3, catalog.getTotalPaginas(), "bean debe exponer el total de páginas");
-        afirmarIgual(5, catalog.getLista().size(), "bean debe devolver solo la página actual");
+        afirmarIgual(4, catalog.getTotalPaginas(), "bean debe exponer el total de páginas de tres artículos");
+        afirmarIgual(3, catalog.getLista().size(), "bean debe devolver solo tres artículos por página");
         catalog.siguiente();
         afirmarIgual(2, catalog.getPaginaActual(), "siguiente debe avanzar una página");
-        afirmarIgual("SW00006", catalog.getLista().get(0).getClave(), "bean debe devolver el contenido de la segunda página");
+        afirmarIgual("SW00004", catalog.getLista().get(0).getClave(), "segunda página comienza tras tres artículos");
         catalog.setFiltro(catalog.getFiltro());
         afirmarIgual(2, catalog.getPaginaActual(), "procesar el mismo filtro al cambiar de página no debe reiniciar la página");
 
@@ -91,11 +91,15 @@ public final class PruebasUnitariasMigracion {
         catalog.buscar();
         afirmarIgual(1, catalog.getPaginaActual(), "cambiar filtro debe volver a la primera página");
         afirmarIgual(4, catalog.getTotalResultados(), "bean debe aplicar el filtro al catálogo");
-        afirmarIgual(4, catalog.getLista().size(), "bean debe devolver todos los resultados filtrados en una página");
+        afirmarIgual(2, catalog.getTotalPaginas(), "filtro debe calcular páginas de tres artículos");
+        afirmarIgual(3, catalog.getLista().size(), "primera página debe mostrar tres productos filtrados");
         afirmarVerdadero(!catalog.isHayPaginaAnterior(), "primera página no debe habilitar anterior");
-        afirmarVerdadero(!catalog.isHayPaginaSiguiente(), "filtro de cuatro resultados no debe habilitar siguiente");
+        afirmarVerdadero(catalog.isHayPaginaSiguiente(), "cuatro resultados deben habilitar la página siguiente");
+        catalog.siguiente();
+        afirmarIgual(1, catalog.getLista().size(), "última página filtrada debe mostrar el producto restante");
 
         catalog.setFiltro("sin coincidencias");
+        catalog.buscar();
         afirmarIgual(0, catalog.getLista().size(), "bean debe devolver lista vacía sin coincidencias");
         catalog.limpiarFiltro();
         afirmarIgual(12, catalog.getTotalResultados(), "limpiar debe restaurar el catálogo completo");
