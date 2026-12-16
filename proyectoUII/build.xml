@@ -10,6 +10,41 @@
 <project name="proyectoUII" default="default" basedir=".">
     <description>Builds, tests, and runs the project proyectoUII.</description>
     <import file="nbproject/build-impl.xml"/>
+
+    <!--
+        NetBeans 7's generated javac macro does not support the release option.
+        Override the compilation target so the WAR is compiled against the
+        Java 17 platform API even when Ant runs on a newer JDK.
+    -->
+    <target name="-do-compile"
+            depends="init, deps-jar, -pre-pre-compile, -pre-compile, -copy-manifest, -copy-persistence-xml, -copy-webdir, library-inclusion-in-archive, library-inclusion-in-manifest"
+            if="have.sources">
+        <javac srcdir="${src.dir}"
+               destdir="${build.classes.dir}"
+               release="${javac.release}"
+               debug="${javac.debug}"
+               deprecation="${javac.deprecation}"
+               encoding="${source.encoding}"
+               excludes="${excludes}"
+               includes="${includes}"
+               includeantruntime="false">
+            <classpath>
+                <pathelement path="${javac.classpath}:${j2ee.platform.classpath}"/>
+            </classpath>
+            <src>
+                <dirset dir="${build.generated.sources.dir}" erroronmissingdir="false">
+                    <include name="*"/>
+                </dirset>
+            </src>
+            <compilerarg line="${javac.compilerargs}"/>
+        </javac>
+        <copy todir="${build.classes.dir}">
+            <fileset dir="${src.dir}"
+                     excludes="${build.classes.excludes},${excludes}"
+                     includes="${includes}"/>
+        </copy>
+    </target>
+
     <!--
 
     There exist several targets which are by default empty and which can be 
