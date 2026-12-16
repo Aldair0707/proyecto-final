@@ -45,6 +45,33 @@
         </copy>
     </target>
 
+    <!-- This WAR packages its runtime library from WEB-INF/lib directly. -->
+    <target name="-init-taskdefs"/>
+    <target name="library-inclusion-in-archive"/>
+    <target name="library-inclusion-in-manifest"/>
+
+    <target name="test" depends="compile" description="Compile and run the migration unit tests.">
+        <mkdir dir="${build.test.classes.dir}"/>
+        <mkdir dir="${build.test.results.dir}"/>
+        <javac srcdir="${test.src.dir}"
+               destdir="${build.test.classes.dir}"
+               release="${javac.release}"
+               encoding="${source.encoding}"
+               includeantruntime="false">
+            <classpath>
+                <pathelement path="${build.classes.dir}:${javac.classpath}:${j2ee.platform.classpath}"/>
+            </classpath>
+        </javac>
+        <java classname="modelo.jbs.PruebasUnitariasMigracion" fork="true" failonerror="true">
+            <classpath>
+                <pathelement path="${build.test.classes.dir}"/>
+                <pathelement path="${build.classes.dir}"/>
+                <pathelement path="${j2ee.platform.classpath}"/>
+                <pathelement path="${javac.classpath}"/>
+            </classpath>
+        </java>
+    </target>
+
     <!--
 
     There exist several targets which are by default empty and which can be 

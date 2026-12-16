@@ -1,49 +1,34 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project default="-deploy-ant" basedir=".">
     <target name="-init" if="deploy.ant.enabled">
-        <property file="${deploy.ant.properties.file}"/>
-        <tempfile property="temp.module.folder" prefix="tomcat" destdir="${java.io.tmpdir}"/>
-        <unwar src="${deploy.ant.archive}" dest="${temp.module.folder}">
-            <patternset includes="META-INF/context.xml"/>
-        </unwar>
-        <xmlproperty file="${temp.module.folder}/META-INF/context.xml"/>
-        <delete dir="${temp.module.folder}"/>
+        <fail unless="j2ee.server.home"
+              message="Set j2ee.server.home to the GlassFish 7.1.1 installation directory."/>
+        <property name="deploy.ant.archive" value="${dist.war}"/>
+        <property name="glassfish.application.name" value="proyectoUII"/>
+        <property name="glassfish.contextroot" value="proyectoUII"/>
+        <property name="glassfish.url" value="http://localhost:8080"/>
+        <condition property="glassfish.asadmin" value="${j2ee.server.home}/bin/asadmin.bat">
+            <os family="windows"/>
+        </condition>
+        <property name="glassfish.asadmin" value="${j2ee.server.home}/bin/asadmin"/>
     </target>
-    <target name="-check-credentials" if="deploy.ant.enabled" depends="-init">
-        <fail message="Tomcat password has to be passed as tomcat.password property.">
-            <condition>
-                <not>
-                    <isset property="tomcat.password"/>
-                </not>
-            </condition>
-        </fail>    
+
+    <target name="-deploy-ant" if="deploy.ant.enabled" depends="-init">
+        <echo message="Deploying ${deploy.ant.archive} to GlassFish at ${glassfish.url}/${glassfish.contextroot}"/>
+        <exec executable="${glassfish.asadmin}" failonerror="true">
+            <arg value="deploy"/>
+            <arg value="--force=true"/>
+            <arg value="--name=${glassfish.application.name}"/>
+            <arg value="--contextroot=${glassfish.contextroot}"/>
+            <arg file="${deploy.ant.archive}"/>
+        </exec>
+        <property name="deploy.ant.client.url" value="${glassfish.url}/${glassfish.contextroot}"/>
     </target>
-    <target name="-deploy-ant" if="deploy.ant.enabled" depends="-init,-check-credentials">
-        <echo message="Deploying ${deploy.ant.archive} to ${Context(path)}"/>
-        <taskdef name="deploy" classname="org.apache.catalina.ant.DeployTask">
-            <classpath>
-                <pathelement path="${tomcat.home}/lib/catalina-ant.jar"/>
-                <pathelement path="${tomcat.home}/lib/tomcat-coyote.jar"/>
-                <pathelement path="${tomcat.home}/lib/tomcat-util.jar"/>
-                <pathelement path="${tomcat.home}/bin/tomcat-juli.jar"/>
-            </classpath>
-        </taskdef>
-        <deploy url="${tomcat.url}/manager/text" username="${tomcat.username}"
-                password="${tomcat.password}" path="${Context(path)}"
-                war="${deploy.ant.archive}"/>
-        <property name="deploy.ant.client.url" value="${tomcat.url}${Context(path)}"/>
-    </target>
-    <target name="-undeploy-ant" if="deploy.ant.enabled" depends="-init,-check-credentials">
-        <echo message="Undeploying ${Context(path)}"/>
-        <taskdef name="undeploy"  classname="org.apache.catalina.ant.UndeployTask">
-            <classpath>
-                <pathelement path="${tomcat.home}/lib/catalina-ant.jar"/>
-                <pathelement path="${tomcat.home}/lib/tomcat-coyote.jar"/>
-                <pathelement path="${tomcat.home}/lib/tomcat-util.jar"/>
-                <pathelement path="${tomcat.home}/bin/tomcat-juli.jar"/>
-            </classpath>
-        </taskdef>
-        <undeploy url="${tomcat.url}/manager/text" username="${tomcat.username}" 
-                  password="${tomcat.password}" path="${Context(path)}"/>
+
+    <target name="-undeploy-ant" if="deploy.ant.enabled" depends="-init">
+        <exec executable="${glassfish.asadmin}" failonerror="true">
+            <arg value="undeploy"/>
+            <arg value="${glassfish.application.name}"/>
+        </exec>
     </target>
 </project>

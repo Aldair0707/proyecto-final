@@ -25,7 +25,7 @@ public class LoginJB implements Serializable {
     public void setPwd(String value){pwd = value;}
 
     public String login() {
-        Usuario oUsu = new Cliente();
+        Usuario oUsu = nuevoCliente();
         String sRet = "index";
 
         oUsu.setClave(cve);
@@ -34,7 +34,7 @@ public class LoginJB implements Serializable {
             if(oUsu.buscarCvePwd()) {
                 identificado.setUsuario(oUsu);
             } else {
-                oUsu = new Usuario();
+                oUsu = nuevoUsuario();
                 oUsu.setClave(cve);
                 oUsu.setPsswd(pwd);
                 if (oUsu.buscarCvePwd()){
@@ -49,15 +49,28 @@ public class LoginJB implements Serializable {
         }
         return sRet;
     }
+
+    protected Usuario nuevoCliente() {
+        return new Cliente();
+    }
+
+    protected Usuario nuevoUsuario() {
+        return new Usuario();
+    }
+
     public String logout(){
-        FacesContext facesContext = FacesContext.getCurrentInstance();
         identificado.setUsuario(null);
+        invalidarSesion();
+        return "index";
+    }
+
+    protected void invalidarSesion() {
+        FacesContext facesContext = FacesContext.getCurrentInstance();
         HttpSession session =
         (HttpSession)facesContext.getExternalContext().
         getSession(false);
         if (session != null){
             session.invalidate();
         }
-        return "index";
     }
 }
