@@ -1,10 +1,17 @@
 package modelo.jbs;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Proxy;
 import java.sql.Date;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import modelo.Articulo;
 import modelo.Cliente;
 import modelo.Usuario;
+import modelo.filtro.FiltroAcceso;
 import modelo.validadores.ValidarFechaSalida;
 import modelo.validadores.ValidarUsuarioNombre;
 import modelo.validadores.ValidarUsuarioPsswd;
@@ -26,6 +33,7 @@ public final class PruebasUnitariasMigracion {
         pruebaLoginDeAdministrador();
         pruebaLoginInvalido();
         pruebaLogout();
+        pruebaFiltroUsaIdentidadCDI();
         pruebaAlmacenaRechazaNoAdministradores();
         pruebaAlmacenaDespachaOperacionesDeAdministrador();
         System.out.println("OK: " + assertions + " comprobaciones unitarias.");
@@ -119,6 +127,40 @@ public final class PruebasUnitariasMigracion {
         afirmarIgual("index", login.logout(), "destino tras logout");
         afirmarIgual(null, identity.getUsuario(), "logout debe limpiar el bean CDI de sesión");
         afirmarVerdadero(login.sesionInvalidada, "logout debe invalidar HttpSession");
+    }
+
+    private static void pruebaFiltroUsaIdentidadCDI() throws Exception {
+        Identificado identity = new Identificado();
+        FiltroAcceso filter = new FiltroAcceso();
+        Field field = FiltroAcceso.class.getDeclaredField("identificado");
+        field.setAccessible(true);
+        field.set(filter, identity);
+
+        final String[] redirect = {null};
+        final boolean[] chained = {false};
+        HttpServletRequest request = (HttpServletRequest) Proxy.newProxyInstance(
+                HttpServletRequest.class.getClassLoader(), new Class<?>[]{HttpServletRequest.class},
+                (proxy, method, args) -> "getContextPath".equals(method.getName()) ? "/app" : null);
+        HttpServletResponse response = (HttpServletResponse) Proxy.newProxyInstance(
+                HttpServletResponse.class.getClassLoader(), new Class<?>[]{HttpServletResponse.class},
+                (proxy, method, args) -> {
+                    if ("sendRedirect".equals(method.getName())) {
+                        redirect[0] = (String) args[0];
+                    }
+                    return null;
+                });
+        FilterChain chain = (ServletRequest req, ServletResponse res) -> chained[0] = true;
+
+        filter.doFilter(request, response, chain);
+        afirmarIgual("/app/faces/index.xhtml", redirect[0],
+                "el anónimo debe volver a index usando el contexto y la vista JSF");
+        afirmarVerdadero(!chained[0], "el filtro debe detener al anónimo");
+
+        identity.setUsuario(new Cliente());
+        redirect[0] = null;
+        filter.doFilter(request, response, chain);
+        afirmarIgual(null, redirect[0], "un usuario autenticado no debe ser redirigido");
+        afirmarVerdadero(chained[0], "el filtro debe continuar para una sesión identificada");
     }
 
     private static void pruebaAlmacenaRechazaNoAdministradores() throws Exception {

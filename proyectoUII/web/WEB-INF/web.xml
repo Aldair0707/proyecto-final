@@ -7,6 +7,16 @@
         <param-name>jakarta.faces.PROJECT_STAGE</param-name>
         <param-value>Development</param-value>
     </context-param>
+    <filter>
+        <filter-name>FiltroAcceso</filter-name>
+        <filter-class>modelo.filtro.FiltroAcceso</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>FiltroAcceso</filter-name>
+        <url-pattern>/faces/articuloEdicion.xhtml</url-pattern>
+        <dispatcher>REQUEST</dispatcher>
+        <dispatcher>FORWARD</dispatcher>
+    </filter-mapping>
     <servlet>
         <servlet-name>Faces Servlet</servlet-name>
         <servlet-class>jakarta.faces.webapp.FacesServlet</servlet-class>
