@@ -1,18 +1,25 @@
 package modelo.jbs;
 import modelo.Articulo;
 import java.io.Serializable;
-import javax.faces.bean.ManagedBean;
-import javax.faces.bean.SessionScoped;
+import jakarta.enterprise.context.SessionScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
-@ManagedBean(name="oEdicion")
+@Named("oEdicion")
 @SessionScoped
 public class EdicionArticulo implements Serializable {
     private String sOpe = "";
     private String claveArticulo = "";
     //private String sDescOpe = "";
     private Articulo oArticulo = new Articulo();
+
+    @Inject
+    private Identificado identificado;
     
     public String almacena() {
+        if (identificado == null || !identificado.isAdministrador())
+            return "failure";
+
         String sRet = "consultarCatalogo";
         int nAfec = 0;
         

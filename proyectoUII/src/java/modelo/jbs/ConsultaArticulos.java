@@ -1,10 +1,10 @@
 package modelo.jbs;
 import modelo.Articulo;
 import java.io.Serializable;
-import javax.faces.bean.ManagedBean;
-import javax.faces.bean.RequestScoped;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Named;
 
-@ManagedBean(name="oConsArticulos")
+@Named("oConsArticulos")
 @RequestScoped
 public class ConsultaArticulos implements Serializable{
     
