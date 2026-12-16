@@ -3,6 +3,8 @@ package modelo.jbs;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import java.sql.Date;
+import java.util.Arrays;
+import java.util.List;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
@@ -12,6 +14,7 @@ import modelo.Articulo;
 import modelo.Cliente;
 import modelo.Usuario;
 import modelo.filtro.FiltroAcceso;
+import modelo.servicios.CatalogoArticulos;
 import modelo.validadores.ValidarFechaSalida;
 import modelo.validadores.ValidarUsuarioNombre;
 import modelo.validadores.ValidarUsuarioPsswd;
@@ -36,7 +39,81 @@ public final class PruebasUnitariasMigracion {
         pruebaFiltroUsaIdentidadCDI();
         pruebaAlmacenaRechazaNoAdministradores();
         pruebaAlmacenaDespachaOperacionesDeAdministrador();
+        pruebaServicioDeFiltroYPaginacionCatalogo();
+        pruebaBeanDeCatalogoConservaFiltroYPagina();
         System.out.println("OK: " + assertions + " comprobaciones unitarias.");
+    }
+
+    private static void pruebaServicioDeFiltroYPaginacionCatalogo() {
+        CatalogoArticulos service = new CatalogoArticulos();
+        List<Articulo> products = Arrays.asList(crearArticulos());
+
+        afirmarIgual(12, service.filtrar(products, null).size(),
+                "filtro vacío debe conservar todos los productos");
+        afirmarIgual(6, service.filtrar(products, "  mIcRoSoFt ").size(),
+                "búsqueda por marca debe ignorar mayúsculas y espacios externos");
+        afirmarIgual(4, service.filtrar(products, "operativo").size(),
+                "búsqueda debe encontrar coincidencias por tipo");
+        afirmarIgual("SW00003", service.filtrar(products, "sw00003").get(0).getClave(),
+                "búsqueda por clave debe ignorar mayúsculas");
+        afirmarIgual(0, service.filtrar(products, "sin coincidencias").size(),
+                "búsqueda sin coincidencias debe devolver una lista vacía");
+
+        List<Articulo> primeraPagina = service.paginar(products, 1, 5);
+        List<Articulo> segundaPagina = service.paginar(products, 2, 5);
+        List<Articulo> ultimaPagina = service.paginar(products, 3, 5);
+        afirmarIgual(5, primeraPagina.size(), "primera página debe respetar el tamaño configurado");
+        afirmarIgual("SW00001", primeraPagina.get(0).getClave(), "primera página comienza por el primer artículo");
+        afirmarIgual("SW00006", segundaPagina.get(0).getClave(), "segunda página comienza tras cinco artículos");
+        afirmarIgual(2, ultimaPagina.size(), "última página debe contener los artículos restantes");
+        afirmarIgual("SW00011", service.paginar(products, 99, 5).get(0).getClave(),
+                "página fuera del rango debe ajustarse a la última página");
+        afirmarIgual(3, service.contarPaginas(products.size(), 5), "cantidad de páginas debe redondear hacia arriba");
+        afirmarIgual(1, service.contarPaginas(0, 5), "catálogo vacío conserva una página lógica");
+    }
+
+    private static void pruebaBeanDeCatalogoConservaFiltroYPagina() throws Exception {
+        ConsultaArticulosDePrueba catalog = new ConsultaArticulosDePrueba(crearArticulos());
+        Field serviceField = ConsultaArticulos.class.getDeclaredField("catalogoArticulos");
+        serviceField.setAccessible(true);
+        serviceField.set(catalog, new CatalogoArticulos());
+
+        afirmarIgual(12, catalog.getTotalResultados(), "bean debe mostrar el total del catálogo");
+        afirmarIgual(3, catalog.getTotalPaginas(), "bean debe exponer el total de páginas");
+        afirmarIgual(5, catalog.getLista().size(), "bean debe devolver solo la página actual");
+        catalog.siguiente();
+        afirmarIgual(2, catalog.getPaginaActual(), "siguiente debe avanzar una página");
+        afirmarIgual("SW00006", catalog.getLista().get(0).getClave(), "bean debe devolver el contenido de la segunda página");
+        catalog.setFiltro(catalog.getFiltro());
+        afirmarIgual(2, catalog.getPaginaActual(), "procesar el mismo filtro al cambiar de página no debe reiniciar la página");
+
+        catalog.setFiltro(" WINDOWS ");
+        catalog.buscar();
+        afirmarIgual(1, catalog.getPaginaActual(), "cambiar filtro debe volver a la primera página");
+        afirmarIgual(4, catalog.getTotalResultados(), "bean debe aplicar el filtro al catálogo");
+        afirmarIgual(4, catalog.getLista().size(), "bean debe devolver todos los resultados filtrados en una página");
+        afirmarVerdadero(!catalog.isHayPaginaAnterior(), "primera página no debe habilitar anterior");
+        afirmarVerdadero(!catalog.isHayPaginaSiguiente(), "filtro de cuatro resultados no debe habilitar siguiente");
+
+        catalog.setFiltro("sin coincidencias");
+        afirmarIgual(0, catalog.getLista().size(), "bean debe devolver lista vacía sin coincidencias");
+        catalog.limpiarFiltro();
+        afirmarIgual(12, catalog.getTotalResultados(), "limpiar debe restaurar el catálogo completo");
+        afirmarIgual(1, catalog.getPaginaActual(), "limpiar debe volver a la primera página");
+    }
+
+    private static Articulo[] crearArticulos() {
+        String[] windows = {"Windows 1", "Windows 2", "Windows 3", "Windows 4"};
+        Articulo[] products = new Articulo[12];
+        for (int i = 1; i <= products.length; i++) {
+            Articulo product = new Articulo();
+            product.setClave(String.format("SW%05d", i));
+            product.setNombre(i % 3 == 2 ? windows[(i / 3)] : "Office " + i);
+            product.setMarca(i % 2 == 0 ? "Microsoft" : "Acme");
+            product.setTipo(i % 3 == 0 ? "Operativo" : "Ofimática");
+            products[i - 1] = product;
+        }
+        return products;
     }
 
     private static void pruebaValidarFechaSalida() throws Exception {
@@ -293,6 +370,19 @@ public final class PruebasUnitariasMigracion {
         @Override
         protected void invalidarSesion() {
             sesionInvalidada = true;
+        }
+    }
+
+    private static final class ConsultaArticulosDePrueba extends ConsultaArticulos {
+        private final Articulo[] articulos;
+
+        private ConsultaArticulosDePrueba(Articulo[] articulos) {
+            this.articulos = articulos;
+        }
+
+        @Override
+        protected Articulo[] cargarArticulos() {
+            return articulos;
         }
     }
 
